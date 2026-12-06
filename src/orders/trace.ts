@@ -61,6 +61,12 @@ function pending(state:State,item:Item,at:number) {
         }
         case 'returned':
             return {next:'closed',reason:'returned_to_merchant',ids:[]};
+        case 'delivered':
+            return {next:'buyer_hold',reason:'delivered_to_buyer',ids:[]};
+        case 'buyer_return':
+            return {next:'verify_buyer_return',reason:'buyer_return_at_desk',ids:[]};
+        case 'resold':
+            return {next:'closed',reason:'resold_to_new_buyer',ids:[]};
     }
 }
 

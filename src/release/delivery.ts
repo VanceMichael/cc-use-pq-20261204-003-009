@@ -77,6 +77,16 @@ export function confirmDelivery(state:State,id:string,proof:{id:string;recipient
         return {item:key,seal:bill.seals[i],certificate:certificate.id};
     });
     const receipt:DeliveryReceipt={id:proof.id,waybill:id,carrier:actor.id,recipient:proof.recipient,at,items:entries};
+    for (const entry of entries) {
+        // The signed piece leaves the carrier chain for the recipient named on the
+        // receipt. Custody and status change here, at the witnessed delivery.
+        const item=find(state.items,entry.item,'item');
+        item.transfers.push({from:item.custodian??'carrier:'+actor.id,to:'buyer:'+proof.recipient,
+            seal:entry.seal,photos:[],by:actor.id,at,purpose:'delivered'});
+        item.custodian='buyer:'+proof.recipient;
+        item.status='delivered';
+        item.revision+=1;
+    }
     return save(state.deliveries,proof.id,receipt);
 }
 

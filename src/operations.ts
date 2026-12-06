@@ -31,6 +31,14 @@ function parts(state:State,id:string,now:number) {
         if (!rows.length&&item.status==='held'&&item.custodian==='desk') {
             rows.push({item:key,action:'evaluate_return',source:item.reports.at(-1),since:item.transfers.at(-1)!.at});
         }
+        const buyerReturn=Object.values(state.buyerReturns).find(row=>row.order===order.id
+            &&row.deliveryItem.item===key&&!['relisted','declined'].includes(row.state));
+        if (buyerReturn) {
+            const action=buyerReturn.state==='announced'?'receive_buyer_return'
+                :buyerReturn.state==='received'?'verify_buyer_return'
+                :buyerReturn.state==='quarantined'?'adjudicate_quarantined_return':'relist_return';
+            rows.push({item:key,action,source:buyerReturn.id,since:buyerReturn.openedAt});
+        }
         return rows;
     });
     return {order,items,actions};

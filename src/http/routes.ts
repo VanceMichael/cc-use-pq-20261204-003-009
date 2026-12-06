@@ -5,6 +5,8 @@ import { acknowledgeBriefing,kinds,makeBriefing,merchantBriefings } from '../ord
 import { labLoad } from '../lab/workload.js';
 import { dispatchProof,reviewShipments } from '../release/assurance.js';
 import { openReturnNotice,completeReturn,pendingReturns } from '../orders/returns.js';
+import { buyerReturnView,declineBuyerReturn,identifyBuyerReturn,listBuyerReturns,openBuyerReturn,
+    quarantineBuyerReturn,receiveBuyerReturn,relistBuyerReturn } from '../orders/buyer-returns.js';
 import { find,forbid,type Actor,type Role,type State } from '../model.js';
 import { intake,listOrders,orderView,registerOrder } from '../orders/intake.js';
 import { checkInventory,inventoryHistory,snapshotInventory } from '../orders/inventory.js';
@@ -89,6 +91,30 @@ export const routes:Route[]=[
     {method:'POST',name:'return_accept',pattern:/^\/returns\/([^/]+)\/accept$/,roles:['merchant'],
         run:({state,data,actor,now,key})=>completeReturn(state,key,f.revision(data.expected),
             f.id(data.seal),f.photos(data.photos),actor,now)},
+    {method:'POST',name:'buyer_return',pattern:/^\/buyer-returns$/,roles:['desk'],
+        run:({state,data,actor,now})=>openBuyerReturn(state,f.id(data.id),f.id(data.receipt),f.id(data.item),
+            f.text(data.reason,'退回理由'),actor,now)},
+    {method:'POST',name:'buyer_return_receive',pattern:/^\/buyer-returns\/([^/]+)\/receive$/,roles:['desk'],
+        run:({state,data,actor,now,key})=>receiveBuyerReturn(state,key,f.revision(data.expected),
+            f.buyerScan(data.scan),actor,now)},
+    {method:'POST',name:'buyer_return_identify',pattern:/^\/buyer-returns\/([^/]+)\/identify$/,roles:['desk'],
+        run:({state,data,actor,now,key})=>identifyBuyerReturn(state,key,f.revision(data.expected),
+            f.buyerScan({...f.object(data.scan),assessment:data.assessment}),
+            f.choose(data.assessment,['same','new','unknown'] as const,'身份核对结论'),actor,now)},
+    {method:'POST',name:'buyer_return_quarantine',pattern:/^\/buyer-returns\/([^/]+)\/quarantine$/,roles:['desk'],
+        run:({state,data,actor,now,key})=>quarantineBuyerReturn(state,key,f.revision(data.expected),
+            f.text(data.reason,'隔离理由'),actor,now)},
+    {method:'POST',name:'buyer_return_decline',pattern:/^\/buyer-returns\/([^/]+)\/decline$/,roles:['desk'],
+        run:({state,data,now,key})=>declineBuyerReturn(state,key,f.revision(data.expected),
+            f.text(data.note,'处理说明'),now)},
+    {method:'POST',name:'buyer_return_relist',pattern:/^\/buyer-returns\/([^/]+)\/relist$/,roles:['merchant'],
+        run:({state,data,actor,now,key})=>relistBuyerReturn(state,key,f.revision(data.expected),
+            f.relistPiece(data),actor,now)},
+    {method:'GET',name:'buyer_returns',pattern:/^\/buyer-returns$/,roles:['desk','merchant'],
+        run:({state,actor,query})=>listBuyerReturns(state,actor,query.has('after')?f.id(query.get('after')):undefined,
+            f.queryNumber(query.get('limit'),'退回数',30,1,100))},
+    {method:'GET',name:'buyer_return_view',pattern:/^\/buyer-returns\/([^/]+)$/,roles:['desk','merchant'],
+        run:({state,actor,key})=>buyerReturnView(state,key,actor)},
     {method:'GET',name:'pending_returns',pattern:/^\/returns$/,roles:['desk','merchant'],
         run:({state,actor,query})=>pendingReturns(state,actor,query.get('history')==='1')},
     {method:'GET',name:'proof',pattern:/^\/waybills\/([^/]+)\/proof$/,roles:['desk','carrier'],

@@ -71,6 +71,24 @@ export const minute=(value:unknown)=>integer(value,'业务时间',1,68_400_000);
 export const material=(value:unknown)=>choose(value,materials,'材质');
 export const check=(value:unknown)=>choose(value,checks,'检查内容');
 
+export function buyerScan(value:unknown) {
+    const data=object(value);
+    return {seal:id(data.seal),label:text(data.label,'退回标签',80),
+        appearance:text(data.appearance,'退回外观',180),weightMg:mg(data.weightMg),
+        features:data.features===undefined?undefined:text(data.features,'可区分特征',500),
+        photos:photos(data.photos),
+        assessment:choose(data.assessment,['same','new','unknown','acknowledge'] as const,'身份核对结论')};
+}
+
+export function relistPiece(value:unknown) {
+    const data=object(value);
+    return {id:id(data.id),item:id(data.item),seal:id(data.seal),policy:id(data.policy),
+        destination:id(data.destination),label:data.label===undefined?undefined:text(data.label,'转售标签',80),
+        material:data.material===undefined?undefined:material(data.material),
+        appearance:data.appearance===undefined?undefined:text(data.appearance,'转售外观',180),
+        weightMg:data.weightMg===undefined?undefined:mg(data.weightMg),photos:photos(data.photos)};
+}
+
 export function piece(value:unknown) {
     const data=object(value);
     return {id:id(data.id),label:text(data.label,'送检标签',80),material:material(data.material),

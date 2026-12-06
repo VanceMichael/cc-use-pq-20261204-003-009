@@ -1,7 +1,8 @@
 export type Role = 'merchant' | 'desk' | 'lab' | 'carrier';
 export type Material = 'jade' | 'crystal' | 'pearl' | 'gold' | 'silver';
 export type Check = 'identity' | 'material' | 'weight' | 'appearance';
-export type ItemStatus = 'expected' | 'received' | 'assigned' | 'inspected' | 'certified' | 'held' | 'shipped' | 'returned';
+export type ItemStatus = 'expected' | 'received' | 'assigned' | 'inspected' | 'certified' | 'held' | 'shipped'
+    | 'delivered' | 'buyer_return' | 'resold' | 'returned';
 export interface Actor { role: Role; id: string }
 export interface Window { start: number; end: number }
 export interface Policy {
@@ -35,6 +36,8 @@ export interface Order {
     policy: Policy;
     items: string[];
     openedAt: number;
+    resaleOf?: string;
+    returnRef?: string;
 }
 export interface Photo { id: string; digest: string; caption: string }
 export interface Intake {
@@ -53,7 +56,7 @@ export interface Handoff {
     photos: Photo[];
     by: string;
     at: number;
-    purpose: 'received' | 'submitted' | 'lab_return' | 'released' | 'return' | 'carrier_return' | 'abort_return';
+    purpose: 'received' | 'submitted' | 'lab_return' | 'released' | 'return' | 'carrier_return' | 'abort_return' | 'delivered' | 'buyer_return';
 }
 export interface Item {
     definition: Declared;
@@ -67,6 +70,10 @@ export interface Item {
     reports: string[];
     certificate?: string;
     issue?: string;
+    originOrder?: string;
+    originItem?: string;
+    resaleReturn?: string;
+    identity?: 'continued' | 'fresh';
 }
 export interface Assignment {
     id: string;
@@ -166,6 +173,41 @@ export interface DeliveryReceipt {
     at: number;
     items: {item:string; seal:string; certificate:string}[];
 }
+export interface BuyerReturn {
+    id:string;
+    revision:number;
+    order:string;
+    receipt:string;
+    waybill:string;
+    deliveryItem:{item:string; seal:string; certificate:string};
+    buyer:string;
+    reason:string;
+    openedAt:number;
+    openedBy:string;
+    state:'announced'|'received'|'matched'|'requalify'|'quarantined'|'relisted'|'declined';
+    identity:'pending'|'same'|'new'|'unknown';
+    intake?:{seal:string; label:string; appearance:string; weightMg:number; photos:Photo[]; by:string; at:number};
+    matchedAt?:number;
+    matchedBy?:string;
+    quarantineAt?:number;
+    quarantineReason?:string;
+    requalifyAt?:number;
+    relistedAt?:number;
+    relistedBy?:string;
+    resaleOrder?:string;
+    relistCertificate?:string;
+    relistReport?:string;
+    note?:string;
+}
+export interface Resale {
+    id:string;
+    order:string;
+    merchant:string;
+    items:string[];
+    buyerReturn:string;
+    openedAt:number;
+    closedAt?:number;
+}
 export interface State {
     policies: Record<string, Policy>;
     merchants: Record<string, Merchant>;
@@ -181,6 +223,7 @@ export interface State {
     incidents: Record<string, Incident>;
     inventory: Record<string, InventoryCheck>;
     deliveries: Record<string, DeliveryReceipt>;
+    buyerReturns: Record<string, BuyerReturn>;
     returns: Record<string, import('./orders/returns.js').ReturnNotice>;
     briefings: Record<string, import('./orders/briefing.js').Briefing>;
 
@@ -190,7 +233,8 @@ export const materials: Material[] = ['jade','crystal','pearl','gold','silver'];
 
 export function initial(): State {
     return {policies:{},merchants:{},labs:{},orders:{},items:{},assignments:{},
-        reports:{},certificates:{},waybills:{},holds:{},seals:{},incidents:{},inventory:{},deliveries:{},returns:{},briefings:{}};
+        reports:{},certificates:{},waybills:{},holds:{},seals:{},incidents:{},inventory:{},deliveries:{},
+        buyerReturns:{},returns:{},briefings:{}};
 }
 
 export class DeskError extends Error {

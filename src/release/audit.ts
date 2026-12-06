@@ -39,7 +39,7 @@ export function auditRelease(state:State) {
             if (before && (before.to!==transfer.from||before.at>transfer.at)) {
                 issues.push({id,kind:'custody_discontinuity'});
             }
-            if (transfer.seal!==item.intake?.seal) {
+            if (transfer.seal!==item.intake?.seal&&!['buyer_return','delivered'].includes(transfer.purpose)) {
                 issues.push({id,kind:'seal_changed'});
             }
         }

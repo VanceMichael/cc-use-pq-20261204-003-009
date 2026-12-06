@@ -28,9 +28,25 @@ export function issue(state:State,id:string,expected:number,serial:string,report
     if (item.status!=='inspected'||item.custodian!=='desk'||openHolds(state,id).length) {
         conflict('certificate_state','实物尚未归仓、仍有复核或未通过检查');
     }
+    if (order.resaleOf&&item.identity===undefined) {
+        conflict('resale_identity','转售实物须先经柜台确认沿用或重检身份');
+    }
     const report=find(state.reports,reportId,'report');
     if (!report.conforms||report.item!==id||reportId!==item.reports.at(-1)||item.intake?.seal!==report.seal) {
         conflict('report_binding','证书只能依据该实物最新合格报告及封条');
+    }
+    if (order.resaleOf&&report.at<order.openedAt) {
+        conflict('resale_report','转售证书须依据转售交割后新的合格检查');
+    }
+    if (order.resaleOf&&report.seal!==item.intake?.seal) {
+        conflict('resale_report','转售证书须依据本次转售入库封条');
+    }
+    if (order.resaleOf&&item.resaleReturn) {
+        const ret=state.buyerReturns[item.resaleReturn];
+        const prior=ret?.deliveryItem.certificate;
+        if (prior!==undefined&&state.certificates[prior]?.report===reportId) {
+            conflict('reused_confirmation','不能沿用原订单的确认来为新交割出证');
+        }
     }
     const record:Certificate={id:serial,item:id,order:order.id,serial:report.seal,report:reportId,
         policy:order.policy.id,material:report.identifiedMaterial,weightMg:report.measuredMg,
